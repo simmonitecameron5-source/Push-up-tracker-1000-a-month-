@@ -98,7 +98,7 @@
   <main class="app">
     <header class="brand">
       <h1>1000 Push-Ups</h1>
-      <p class="subtitle">Small steps. Strong habits.</p>
+      <p class="subtitle">Random daily goals · 10:30 AM reminder</p>
     </header>
 
     <nav class="month-nav" aria-label="Choose month">
@@ -146,13 +146,21 @@
   </main>
   <script>
     const STORAGE_KEY = "pushup-tracker-v1";
+    const TARGET_STORAGE_KEY = "pushup-targets-v1";
     const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
     let data = {};
+    let targetPlans = {};
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       if (saved && typeof saved === "object" && !Array.isArray(saved)) data = saved;
     } catch (error) {
       console.error("Could not read saved push-up progress.", error);
+    }
+    try {
+      const savedTargets = JSON.parse(localStorage.getItem(TARGET_STORAGE_KEY) || "{}");
+      if (savedTargets && typeof savedTargets === "object" && !Array.isArray(savedTargets)) targetPlans = savedTargets;
+    } catch (error) {
+      console.error("Could not read saved daily push-up targets.", error);
     }
 
     function dateKey(date) {
@@ -165,6 +173,31 @@
     }
     function monthEntries() { return data[month] || {}; }
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    function saveTargets() { localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(targetPlans)); }
+
+    function monthlyTargets(monthKey, daysInMonth) {
+      const existing = targetPlans[monthKey];
+      if (
+        Array.isArray(existing) &&
+        existing.length === daysInMonth &&
+        existing.every((target) => Number.isInteger(target) && target > 0) &&
+        existing.reduce((sum, target) => sum + target, 0) === 1000
+      ) return existing;
+
+      const weights = Array.from({length: daysInMonth}, () => 0.8 + Math.random() * 0.4);
+      const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+      const exactTargets = weights.map((weight) => 1000 * weight / weightTotal);
+      const targets = exactTargets.map(Math.floor);
+      let remaining = 1000 - targets.reduce((sum, target) => sum + target, 0);
+      const remainderOrder = exactTargets
+        .map((target, index) => ({index, fraction: target - Math.floor(target)}))
+        .sort((a, b) => b.fraction - a.fraction);
+      for (let index = 0; index < remaining; index++) targets[remainderOrder[index].index]++;
+
+      targetPlans[monthKey] = targets;
+      saveTargets();
+      return targets;
+    }
 
     const today = new Date();
     let month = monthKey(today);
@@ -174,22 +207,23 @@
       const [year, monthNumber] = month.split("-").map(Number);
       const firstOfMonth = new Date(year, monthNumber - 1, 1);
       const daysInMonth = new Date(year, monthNumber, 0).getDate();
-      const dailyGoal = Math.ceil(1000 / daysInMonth);
+      const targets = monthlyTargets(month, daysInMonth);
+      const selectedGoal = targets[Number(selectedDay.slice(-2)) - 1];
       const totals = monthEntries();
       const selectedTotal = Number(totals[selectedDay] || 0);
       const monthlyTotal = Object.values(totals).reduce((sum, count) => sum + (Number(count) || 0), 0);
-      const dailyPercent = Math.min(100, Math.round(selectedTotal * 100 / dailyGoal));
+      const dailyPercent = Math.min(100, Math.round(selectedTotal * 100 / selectedGoal));
       const monthlyPercent = Math.min(100, monthlyTotal / 10);
 
       document.getElementById("monthName").textContent = firstOfMonth.toLocaleDateString(undefined, {month:"long", year:"numeric"});
       document.getElementById("dailyCount").textContent = selectedTotal.toLocaleString();
-      document.getElementById("dailyGoal").textContent = dailyGoal;
+      document.getElementById("dailyGoal").textContent = selectedGoal;
       document.getElementById("dailyDate").textContent = new Date(year, monthNumber - 1, Number(selectedDay.slice(-2))).toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"});
       document.getElementById("dailyFill").style.width = dailyPercent + "%";
       document.getElementById("monthlyCount").textContent = Math.min(monthlyTotal, 1000).toLocaleString();
       document.getElementById("monthlyFill").style.width = monthlyPercent + "%";
-      document.getElementById("dailyRemaining").textContent = selectedTotal >= dailyGoal ? "Daily target met" : (dailyGoal - selectedTotal) + " to go";
-      document.getElementById("dailyComplete").hidden = selectedTotal < dailyGoal;
+      document.getElementById("dailyRemaining").textContent = selectedTotal >= selectedGoal ? "Daily target met" : (selectedGoal - selectedTotal) + " to go";
+      document.getElementById("dailyComplete").hidden = selectedTotal < selectedGoal;
       document.getElementById("doneBanner").style.display = monthlyTotal >= 1000 ? "block" : "none";
       document.getElementById("undo").disabled = selectedTotal < 10;
 
@@ -211,16 +245,17 @@
       for (let day = 1; day <= daysInMonth; day++) {
         const key = dateKey(new Date(year, monthNumber - 1, day));
         const amount = Number(totals[key] || 0);
+        const dailyTarget = targets[day - 1];
         const tile = document.createElement("div");
-        tile.className = "day" + (key === selectedDay ? " selected" : "") + (amount >= dailyGoal ? " complete" : "") + (key === todayKey ? " today" : "");
+        tile.className = "day" + (key === selectedDay ? " selected" : "") + (amount >= dailyTarget ? " complete" : "") + (key === todayKey ? " today" : "");
 
         const select = document.createElement("button");
         select.type = "button";
         select.className = "day-select";
         select.style.cssText = "width:100%;height:100%;padding:0;border:0;background:transparent;color:inherit";
-        select.setAttribute("aria-label", day + ", " + amount + " push-ups");
+        select.setAttribute("aria-label", day + ", " + amount + " of " + dailyTarget + " push-ups");
         select.setAttribute("aria-pressed", key === selectedDay ? "true" : "false");
-        select.innerHTML = '<span class="day-number">' + day + '</span><span class="day-total">' + (amount ? amount : "·") + '</span>';
+        select.innerHTML = '<span class="day-number">' + day + '</span><span class="day-total">' + amount + '/' + dailyTarget + '</span>';
         select.addEventListener("click", () => {
           selectedDay = key;
           render();
@@ -230,7 +265,7 @@
         checkbox.className = "day-check";
         checkbox.type = "checkbox";
         checkbox.disabled = true;
-        checkbox.checked = amount >= dailyGoal;
+        checkbox.checked = amount >= dailyTarget;
         checkbox.setAttribute("aria-label", "Daily target " + (checkbox.checked ? "complete" : "not complete"));
         tile.append(select, checkbox);
         calendar.appendChild(tile);
@@ -260,7 +295,9 @@
     document.getElementById("clear").addEventListener("click", () => {
       if (!confirm("Reset all push-ups for this month?")) return;
       delete data[month];
+      delete targetPlans[month];
       save();
+      saveTargets();
       render();
     });
     document.getElementById("prev").addEventListener("click", () => {
