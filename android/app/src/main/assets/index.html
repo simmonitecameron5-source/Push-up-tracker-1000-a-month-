@@ -3,151 +3,278 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1110">
+  <link rel="icon" href="data:,">
   <title>1000 Push-Ups</title>
   <style>
-    :root { color-scheme: dark; --bg:#0a0a0a; --card:#171717; --green:#22c55e; --text:#f5f5f5; --muted:#a3a3a3; }
-    * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
-    .app { max-width:520px; min-height:100vh; margin:auto; padding:24px 18px calc(28px + env(safe-area-inset-bottom)); }
-    h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.5px; }
-    .subtitle { color:var(--muted); margin:0 0 22px; }
-    .card { background:var(--card); border:1px solid #262626; border-radius:20px; padding:18px; margin-bottom:14px; }
-    .month-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-    .month-row button { border:0; background:#262626; color:white; width:42px; height:42px; border-radius:12px; font-size:21px; }
-    #monthName { font-weight:700; }
-    .progress-head { display:flex; justify-content:space-between; align-items:end; margin-bottom:10px; }
-    .count { font-size:36px; font-weight:800; }
-    .goal { color:var(--muted); font-size:14px; }
-    .bar { height:12px; background:#262626; border-radius:999px; overflow:hidden; }
-    .fill { height:100%; width:0; background:var(--green); border-radius:999px; transition:width .25s ease; }
-    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .add { border:0; border-radius:16px; height:58px; color:#06280f; background:var(--green); font-size:18px; font-weight:800; }
-    .undo { border:1px solid #404040; border-radius:16px; height:58px; color:white; background:#262626; font-size:16px; font-weight:700; }
-    button:active { transform:scale(.98); }
-    button:disabled { opacity:.45; }
-    .history-title { display:flex; justify-content:space-between; align-items:center; margin:2px 0 10px; }
-    .history-title strong { font-size:17px; }
-    .clear { border:0; background:transparent; color:#737373; padding:8px; }
-    .days { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .day { position:relative; min-height:54px; border:0; border-radius:10px; background:#242424; color:#737373; font-size:12px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; }
-    .day input { position:absolute; top:6px; right:6px; width:16px; height:16px; accent-color:var(--green); }
-    .day .n { font-size:11px; }
-    .day .v { color:var(--muted); margin-top:2px; }
-    .day.done { background:#14532d; color:#bbf7d0; }
-    .day.done .v { color:white; }
-    .done-banner { display:none; margin-top:14px; color:#bbf7d0; background:#14532d; border-radius:12px; padding:12px; text-align:center; font-weight:700; }
+    :root {
+      color-scheme: dark;
+      --bg: #0b1110;
+      --panel: #141d1a;
+      --panel-raised: #1b2722;
+      --line: #293730;
+      --green: #70e29a;
+      --green-dark: #133722;
+      --text: #f3f7f4;
+      --muted: #9eada4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button { font: inherit; }
+    .app {
+      max-width: 520px;
+      min-height: 100vh;
+      margin: auto;
+      padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+    }
+    .brand { margin: 0 0 24px; }
+    h1 { margin: 0; font-size: 25px; letter-spacing: -.5px; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .month-nav strong { font-size: 16px; }
+    .nav-button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--panel);
+      color: var(--text);
+      font-size: 22px;
+    }
+    .card { padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); }
+    .daily-card { margin-bottom: 14px; }
+    .eyebrow { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .9px; text-transform: uppercase; }
+    .daily-line { display: flex; align-items: baseline; gap: 7px; margin: 10px 0 4px; }
+    .daily-count { font-size: 48px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
+    .daily-goal { color: var(--muted); font-size: 16px; }
+    .daily-date { min-height: 22px; color: var(--muted); font-size: 14px; }
+    .progress-track { height: 9px; overflow: hidden; border-radius: 20px; background: var(--panel-raised); }
+    .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--green); transition: width .2s ease; }
+    .daily-status { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .daily-status .complete { color: var(--green); font-weight: 700; }
+    .actions { display: grid; grid-template-columns: 54px 1fr 54px; gap: 10px; margin-bottom: 14px; }
+    .log-button, .undo-button { min-height: 54px; border: 0; border-radius: 16px; font-weight: 750; }
+    .log-button { background: var(--green); color: #0b2012; font-size: 16px; }
+    .undo-button { border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 19px; }
+    button:active { transform: scale(.98); }
+    button:disabled { opacity: .4; }
+    .monthly-card { margin-bottom: 14px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+    .section-heading strong { font-size: 15px; }
+    .monthly-count { color: var(--muted); font-size: 13px; }
+    .calendar-card { padding: 18px 14px; }
+    .calendar-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 14px; }
+    .calendar-heading strong { font-size: 15px; }
+    .calendar-heading button { border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+    .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .weekday { padding-bottom: 4px; color: var(--muted); font-size: 10px; text-align: center; }
+    .day { position: relative; min-width: 0; height: 54px; padding: 7px 3px 4px; border: 1px solid transparent; border-radius: 12px; background: var(--panel-raised); color: var(--muted); text-align: center; }
+    .day.selected { border-color: var(--green); }
+    .day.complete { background: var(--green-dark); color: var(--green); }
+    .day.today .day-number { font-weight: 800; }
+    .day-number { display: block; font-size: 12px; line-height: 16px; }
+    .day-total { display: block; overflow: hidden; font-size: 10px; line-height: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .day-check {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 12px;
+      height: 12px;
+      margin: 0;
+      accent-color: var(--green);
+    }
+    .empty-day { height: 54px; }
+    .reset-button { display: block; margin: 14px auto 0; padding: 8px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+    .done-banner { display: none; margin-top: 12px; color: var(--green); font-size: 13px; font-weight: 700; }
   </style>
 </head>
 <body>
   <main class="app">
-    <h1>1000 Push-Ups</h1>
-    <p class="subtitle">Monthly challenge</p>
-    <section class="card month-row">
-      <button id="prev" aria-label="Previous month">‹</button>
-      <span id="monthName"></span>
-      <button id="next" aria-label="Next month">›</button>
-    </section>
-    <section class="card">
-      <div class="progress-head">
-        <div><div class="count" id="count">0</div><div class="goal">of 1,000 push-ups</div></div>
-        <div id="percent">0%</div>
+    <header class="brand">
+      <h1>1000 Push-Ups</h1>
+      <p class="subtitle">Small steps. Strong habits.</p>
+    </header>
+
+    <nav class="month-nav" aria-label="Choose month">
+      <button class="nav-button" id="prev" aria-label="Previous month">‹</button>
+      <strong id="monthName"></strong>
+      <button class="nav-button" id="next" aria-label="Next month">›</button>
+    </nav>
+
+    <section class="card daily-card" aria-live="polite">
+      <div class="eyebrow">Daily target</div>
+      <div class="daily-line">
+        <span class="daily-count" id="dailyCount">0</span>
+        <span class="daily-goal">/ <span id="dailyGoal">33</span> reps</span>
       </div>
-      <div class="bar"><div class="fill" id="fill"></div></div>
-      <div class="done-banner" id="doneBanner">Monthly goal complete!</div>
+      <div class="daily-date" id="dailyDate"></div>
+      <div class="progress-track" style="margin-top:14px"><div class="progress-fill" id="dailyFill"></div></div>
+      <div class="daily-status">
+        <span id="dailyRemaining"></span>
+        <span id="dailyComplete" class="complete" hidden>Goal reached ✓</span>
+      </div>
     </section>
-    <section class="actions">
-      <button class="add" id="add">+ 10 push-ups</button>
-      <button class="undo" id="undo">Undo</button>
+
+    <div class="actions">
+      <button class="undo-button" id="undo" aria-label="Remove one push-up">−1</button>
+      <button class="log-button" id="addTen">+ 10 push-ups</button>
+      <button class="undo-button" id="addOne" aria-label="Add one push-up">+1</button>
+    </div>
+
+    <section class="card monthly-card">
+      <div class="section-heading">
+        <strong>Monthly goal</strong>
+        <span class="monthly-count"><span id="monthlyCount">0</span> / 1,000</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="monthlyFill"></div></div>
+      <div class="done-banner" id="doneBanner">Monthly goal complete. Great work!</div>
     </section>
-    <section class="card" style="margin-top:14px">
-      <div class="history-title"><strong>Daily totals</strong><button class="clear" id="clear">Reset month</button></div>
-      <div class="days" id="days"></div>
+
+    <section class="card calendar-card">
+      <div class="calendar-heading">
+        <strong>Daily progress</strong>
+        <button id="clear" type="button">Reset month</button>
+      </div>
+      <div class="calendar" id="calendar" aria-label="Daily push-up progress"></div>
     </section>
   </main>
   <script>
     const STORAGE_KEY = "pushup-tracker-v1";
+    const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
     let data = {};
-    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) {}
-    let month = new Date().toISOString().slice(0,7);
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      if (saved && typeof saved === "object" && !Array.isArray(saved)) data = saved;
+    } catch (error) {
+      console.error("Could not read saved push-up progress.", error);
+    }
 
-    function monthKey(date) { return date.toISOString().slice(0,7); }
-    function dayKey(date) { return date.toISOString().slice(0,10); }
-    function monthData() { return data[month] || {}; }
+    function dateKey(date) {
+      return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+    }
+    function monthKey(date) { return dateKey(date).slice(0, 7); }
+    function monthDate(key) {
+      const [year, month] = key.split("-").map(Number);
+      return new Date(year, month - 1, 1);
+    }
+    function monthEntries() { return data[month] || {}; }
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-    function setMonthData(value) { data[month] = value; save(); }
+
+    const today = new Date();
+    let month = monthKey(today);
+    let selectedDay = dateKey(today);
 
     function render() {
-      const [year, mon] = month.split("-").map(Number);
-      const date = new Date(year, mon - 1, 1);
-      document.getElementById("monthName").textContent = date.toLocaleDateString(undefined, {month:"long", year:"numeric"});
-      const totals = monthData();
-      let total = Object.values(totals).reduce((sum, n) => sum + Number(n || 0), 0);
-      total = Math.min(total, 1000);
-      document.getElementById("count").textContent = total.toLocaleString();
-      const percent = Math.min(100, Math.round(total / 10));
-      document.getElementById("percent").textContent = percent + "%";
-      document.getElementById("fill").style.width = percent + "%";
-      document.getElementById("doneBanner").style.display = total >= 1000 ? "block" : "none";
-      document.getElementById("undo").disabled = total <= 0;
+      const [year, monthNumber] = month.split("-").map(Number);
+      const firstOfMonth = new Date(year, monthNumber - 1, 1);
+      const daysInMonth = new Date(year, monthNumber, 0).getDate();
+      const dailyGoal = Math.ceil(1000 / daysInMonth);
+      const totals = monthEntries();
+      const selectedTotal = Number(totals[selectedDay] || 0);
+      const monthlyTotal = Object.values(totals).reduce((sum, count) => sum + (Number(count) || 0), 0);
+      const dailyPercent = Math.min(100, Math.round(selectedTotal * 100 / dailyGoal));
+      const monthlyPercent = Math.min(100, monthlyTotal / 10);
 
-      const daysEl = document.getElementById("days");
-      daysEl.innerHTML = "";
-      const count = new Date(year, mon, 0).getDate();
-      for (let day = 1; day <= count; day++) {
-        const key = dayKey(new Date(Date.UTC(year, mon - 1, day)));
-        const value = totals[key] || 0;
-        const el = document.createElement("label");
-        el.className = "day" + (value > 0 ? " done" : "");
-        el.innerHTML = '<input type="checkbox" aria-label="Mark day ' + day + ' complete"' + (value > 0 ? " checked" : "") + '><span class="n">' + day + '</span><span class="v">' + value + '</span>';
-        const checkbox = el.querySelector("input");
-        checkbox.addEventListener("change", () => {
-          const latest = monthData();
-          if (checkbox.checked) latest[key] = (latest[key] || 0) || 10;
-          else delete latest[key];
-          setMonthData(latest);
+      document.getElementById("monthName").textContent = firstOfMonth.toLocaleDateString(undefined, {month:"long", year:"numeric"});
+      document.getElementById("dailyCount").textContent = selectedTotal.toLocaleString();
+      document.getElementById("dailyGoal").textContent = dailyGoal;
+      document.getElementById("dailyDate").textContent = new Date(year, monthNumber - 1, Number(selectedDay.slice(-2))).toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"});
+      document.getElementById("dailyFill").style.width = dailyPercent + "%";
+      document.getElementById("monthlyCount").textContent = Math.min(monthlyTotal, 1000).toLocaleString();
+      document.getElementById("monthlyFill").style.width = monthlyPercent + "%";
+      document.getElementById("dailyRemaining").textContent = selectedTotal >= dailyGoal ? "Daily target met" : (dailyGoal - selectedTotal) + " to go";
+      document.getElementById("dailyComplete").hidden = selectedTotal < dailyGoal;
+      document.getElementById("doneBanner").style.display = monthlyTotal >= 1000 ? "block" : "none";
+      document.getElementById("undo").disabled = selectedTotal < 10;
+
+      const calendar = document.getElementById("calendar");
+      calendar.replaceChildren();
+      WEEKDAYS.forEach((name) => {
+        const label = document.createElement("span");
+        label.className = "weekday";
+        label.textContent = name;
+        calendar.appendChild(label);
+      });
+      for (let blank = 0; blank < firstOfMonth.getDay(); blank++) {
+        const spacer = document.createElement("span");
+        spacer.className = "empty-day";
+        spacer.setAttribute("aria-hidden", "true");
+        calendar.appendChild(spacer);
+      }
+      const todayKey = dateKey(new Date());
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = dateKey(new Date(year, monthNumber - 1, day));
+        const amount = Number(totals[key] || 0);
+        const tile = document.createElement("div");
+        tile.className = "day" + (key === selectedDay ? " selected" : "") + (amount >= dailyGoal ? " complete" : "") + (key === todayKey ? " today" : "");
+
+        const select = document.createElement("button");
+        select.type = "button";
+        select.className = "day-select";
+        select.style.cssText = "width:100%;height:100%;padding:0;border:0;background:transparent;color:inherit";
+        select.setAttribute("aria-label", day + ", " + amount + " push-ups");
+        select.setAttribute("aria-pressed", key === selectedDay ? "true" : "false");
+        select.innerHTML = '<span class="day-number">' + day + '</span><span class="day-total">' + (amount ? amount : "·") + '</span>';
+        select.addEventListener("click", () => {
+          selectedDay = key;
           render();
         });
-        daysEl.appendChild(el);
+
+        const checkbox = document.createElement("input");
+        checkbox.className = "day-check";
+        checkbox.type = "checkbox";
+        checkbox.disabled = true;
+        checkbox.checked = amount >= dailyGoal;
+        checkbox.setAttribute("aria-label", "Daily target " + (checkbox.checked ? "complete" : "not complete"));
+        tile.append(select, checkbox);
+        calendar.appendChild(tile);
       }
     }
 
-    function addPushUps(key) {
-      const totals = monthData();
-      if (!key) key = dayKey(new Date());
-      totals[key] = (totals[key] || 0) + 10;
-      setMonthData(totals);
+    function logPushUps(amount) {
+      const totals = monthEntries();
+      totals[selectedDay] = (Number(totals[selectedDay]) || 0) + amount;
+      data[month] = totals;
+      save();
       render();
     }
 
-    document.getElementById("add").addEventListener("click", () => {
-      const today = new Date();
-      if (month === monthKey(today)) addPushUps(dayKey(today));
-      else addPushUps(month + "-" + "01");
-    });
+    document.getElementById("addTen").addEventListener("click", () => logPushUps(10));
+    document.getElementById("addOne").addEventListener("click", () => logPushUps(1));
     document.getElementById("undo").addEventListener("click", () => {
-      const totals = monthData();
-      const keys = Object.keys(totals).sort().reverse();
-      if (!keys.length) return;
-      totals[keys[0]] = Math.max(0, (totals[keys[0]] || 0) - 10);
-      if (totals[keys[0]] === 0) delete totals[keys[0]];
-      setMonthData(totals);
+      const totals = monthEntries();
+      const current = Number(totals[selectedDay]) || 0;
+      if (current <= 0) return;
+      totals[selectedDay] = current - 1;
+      if (totals[selectedDay] === 0) delete totals[selectedDay];
+      data[month] = totals;
+      save();
       render();
     });
     document.getElementById("clear").addEventListener("click", () => {
-      if (confirm("Reset all push-ups for this month?")) {
-        delete data[month];
-        save();
-        render();
-      }
+      if (!confirm("Reset all push-ups for this month?")) return;
+      delete data[month];
+      save();
+      render();
     });
     document.getElementById("prev").addEventListener("click", () => {
-      const [year, mon] = month.split("-").map(Number);
-      month = monthKey(new Date(year, mon - 2, 1));
+      const currentMonth = monthDate(month);
+      const previous = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
+      month = monthKey(previous);
+      selectedDay = dateKey(previous);
       render();
     });
     document.getElementById("next").addEventListener("click", () => {
-      const [year, mon] = month.split("-").map(Number);
-      month = monthKey(new Date(year, mon, 1));
+      const currentMonth = monthDate(month);
+      const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+      month = monthKey(next);
+      selectedDay = dateKey(next);
       render();
     });
     render();

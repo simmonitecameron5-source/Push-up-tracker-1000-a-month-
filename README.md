@@ -3,4 +3,4 @@ A 1000 push-ups-per-month tracker. The Android APK is a self-contained offline a
 
 The GitHub Actions workflow builds `app-debug.apk` for every push to `main`.
 
-Use the **+ 10 push-ups** button or tap a checkbox in the daily calendar to log progress. The app tracks each day separately and shows the total progress toward 1,000 for the selected month.
+The daily target automatically divides 1,000 across the selected month's days, rounded up. Log reps with **+1** or **+10**, select a calendar day to review or adjust its total, and watch daily and monthly progress update. Calendar checkboxes show when a day's target is reached. The app icon appears on the Android home screen.

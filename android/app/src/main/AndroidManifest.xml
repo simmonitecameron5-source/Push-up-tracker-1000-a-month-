@@ -3,6 +3,8 @@
     <application
         android:allowBackup="true"
         android:label="1000 Push-Ups"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
