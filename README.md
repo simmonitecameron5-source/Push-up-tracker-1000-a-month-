@@ -1,2 +1,4 @@
 # Push-up-tracker-1000-a-month-
-This app will track your pushups each month up to 1000 leading u to do 12000 in the year 
+A 1000 push-ups-per-month tracker. The Android APK is a self-contained offline app built from `android/app/src/main/assets/index.html`.
+
+The GitHub Actions workflow builds `app-debug.apk` for every push to `main`.

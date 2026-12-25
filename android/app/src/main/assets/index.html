@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>1000 Push-Ups</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0a0a0a; --card:#171717; --green:#22c55e; --text:#f5f5f5; --muted:#a3a3a3; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; }
+    .app { max-width:520px; min-height:100vh; margin:auto; padding:24px 18px calc(28px + env(safe-area-inset-bottom)); }
+    h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.5px; }
+    .subtitle { color:var(--muted); margin:0 0 22px; }
+    .card { background:var(--card); border:1px solid #262626; border-radius:20px; padding:18px; margin-bottom:14px; }
+    .month-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .month-row button { border:0; background:#262626; color:white; width:42px; height:42px; border-radius:12px; font-size:21px; }
+    #monthName { font-weight:700; }
+    .progress-head { display:flex; justify-content:space-between; align-items:end; margin-bottom:10px; }
+    .count { font-size:36px; font-weight:800; }
+    .goal { color:var(--muted); font-size:14px; }
+    .bar { height:12px; background:#262626; border-radius:999px; overflow:hidden; }
+    .fill { height:100%; width:0; background:var(--green); border-radius:999px; transition:width .25s ease; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .add { border:0; border-radius:16px; height:58px; color:#06280f; background:var(--green); font-size:18px; font-weight:800; }
+    .undo { border:1px solid #404040; border-radius:16px; height:58px; color:white; background:#262626; font-size:16px; font-weight:700; }
+    button:active { transform:scale(.98); }
+    button:disabled { opacity:.45; }
+    .history-title { display:flex; justify-content:space-between; align-items:center; margin:2px 0 10px; }
+    .history-title strong { font-size:17px; }
+    .clear { border:0; background:transparent; color:#737373; padding:8px; }
+    .days { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+    .day { min-height:44px; border:0; border-radius:10px; background:#242424; color:#737373; font-size:12px; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    .day .n { font-size:11px; }
+    .day .v { color:var(--muted); margin-top:2px; }
+    .day.done { background:#14532d; color:#bbf7d0; }
+    .day.done .v { color:white; }
+    .done-banner { display:none; margin-top:14px; color:#bbf7d0; background:#14532d; border-radius:12px; padding:12px; text-align:center; font-weight:700; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>1000 Push-Ups</h1>
+    <p class="subtitle">Monthly challenge</p>
+    <section class="card month-row">
+      <button id="prev" aria-label="Previous month">‹</button>
+      <span id="monthName"></span>
+      <button id="next" aria-label="Next month">›</button>
+    </section>
+    <section class="card">
+      <div class="progress-head">
+        <div><div class="count" id="count">0</div><div class="goal">of 1,000 push-ups</div></div>
+        <div id="percent">0%</div>
+      </div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="done-banner" id="doneBanner">Monthly goal complete!</div>
+    </section>
+    <section class="actions">
+      <button class="add" id="add">+ 10 push-ups</button>
+      <button class="undo" id="undo">Undo</button>
+    </section>
+    <section class="card" style="margin-top:14px">
+      <div class="history-title"><strong>Daily totals</strong><button class="clear" id="clear">Reset month</button></div>
+      <div class="days" id="days"></div>
+    </section>
+  </main>
+  <script>
+    const STORAGE_KEY = "pushup-tracker-v1";
+    let data = {};
+    try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch (_) {}
+    let month = new Date().toISOString().slice(0,7);
+
+    function monthKey(date) { return date.toISOString().slice(0,7); }
+    function dayKey(date) { return date.toISOString().slice(0,10); }
+    function monthData() { return data[month] || {}; }
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+    function setMonthData(value) { data[month] = value; save(); }
+
+    function render() {
+      const [year, mon] = month.split("-").map(Number);
+      const date = new Date(year, mon - 1, 1);
+      document.getElementById("monthName").textContent = date.toLocaleDateString(undefined, {month:"long", year:"numeric"});
+      const totals = monthData();
+      let total = Object.values(totals).reduce((sum, n) => sum + Number(n || 0), 0);
+      total = Math.min(total, 1000);
+      document.getElementById("count").textContent = total.toLocaleString();
+      const percent = Math.min(100, Math.round(total / 10));
+      document.getElementById("percent").textContent = percent + "%";
+      document.getElementById("fill").style.width = percent + "%";
+      document.getElementById("doneBanner").style.display = total >= 1000 ? "block" : "none";
+      document.getElementById("undo").disabled = total <= 0;
+
+      const daysEl = document.getElementById("days");
+      daysEl.innerHTML = "";
+      const count = new Date(year, mon, 0).getDate();
+      for (let day = 1; day <= count; day++) {
+        const key = dayKey(new Date(Date.UTC(year, mon - 1, day)));
+        const value = totals[key] || 0;
+        const el = document.createElement("button");
+        el.className = "day" + (value > 0 ? " done" : "");
+        el.innerHTML = '<span class="n">' + day + '</span><span class="v">' + value + '</span>';
+        el.addEventListener("click", () => addPushUps(key));
+        daysEl.appendChild(el);
+      }
+    }
+
+    function addPushUps(key) {
+      const totals = monthData();
+      if (!key) key = dayKey(new Date());
+      totals[key] = (totals[key] || 0) + 10;
+      setMonthData(totals);
+      render();
+    }
+
+    document.getElementById("add").addEventListener("click", () => {
+      const today = new Date();
+      if (month === monthKey(today)) addPushUps(dayKey(today));
+      else addPushUps(month + "-" + "01");
+    });
+    document.getElementById("undo").addEventListener("click", () => {
+      const totals = monthData();
+      const keys = Object.keys(totals).sort().reverse();
+      if (!keys.length) return;
+      totals[keys[0]] = Math.max(0, (totals[keys[0]] || 0) - 10);
+      if (totals[keys[0]] === 0) delete totals[keys[0]];
+      setMonthData(totals);
+      render();
+    });
+    document.getElementById("clear").addEventListener("click", () => {
+      if (confirm("Reset all push-ups for this month?")) {
+        delete data[month];
+        save();
+        render();
+      }
+    });
+    document.getElementById("prev").addEventListener("click", () => {
+      const [year, mon] = month.split("-").map(Number);
+      month = monthKey(new Date(year, mon - 2, 1));
+      render();
+    });
+    document.getElementById("next").addEventListener("click", () => {
+      const [year, mon] = month.split("-").map(Number);
+      month = monthKey(new Date(year, mon, 1));
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

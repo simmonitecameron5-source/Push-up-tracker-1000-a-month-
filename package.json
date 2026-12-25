@@ -1,0 +1,9 @@
+{
+  "name": "1000-push-ups",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "android": "cd android && ./gradlew assembleDebug",
+    "build:apk": "cd android && ./gradlew assembleDebug"
+  }
+}
