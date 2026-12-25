@@ -29,7 +29,8 @@
     .history-title strong { font-size:17px; }
     .clear { border:0; background:transparent; color:#737373; padding:8px; }
     .days { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .day { min-height:44px; border:0; border-radius:10px; background:#242424; color:#737373; font-size:12px; display:flex; flex-direction:column; justify-content:center; align-items:center; }
+    .day { position:relative; min-height:54px; border:0; border-radius:10px; background:#242424; color:#737373; font-size:12px; display:flex; flex-direction:column; justify-content:center; align-items:center; cursor:pointer; }
+    .day input { position:absolute; top:6px; right:6px; width:16px; height:16px; accent-color:var(--green); }
     .day .n { font-size:11px; }
     .day .v { color:var(--muted); margin-top:2px; }
     .day.done { background:#14532d; color:#bbf7d0; }
@@ -95,10 +96,17 @@
       for (let day = 1; day <= count; day++) {
         const key = dayKey(new Date(Date.UTC(year, mon - 1, day)));
         const value = totals[key] || 0;
-        const el = document.createElement("button");
+        const el = document.createElement("label");
         el.className = "day" + (value > 0 ? " done" : "");
-        el.innerHTML = '<span class="n">' + day + '</span><span class="v">' + value + '</span>';
-        el.addEventListener("click", () => addPushUps(key));
+        el.innerHTML = '<input type="checkbox" aria-label="Mark day ' + day + ' complete"' + (value > 0 ? " checked" : "") + '><span class="n">' + day + '</span><span class="v">' + value + '</span>';
+        const checkbox = el.querySelector("input");
+        checkbox.addEventListener("change", () => {
+          const latest = monthData();
+          if (checkbox.checked) latest[key] = (latest[key] || 0) || 10;
+          else delete latest[key];
+          setMonthData(latest);
+          render();
+        });
         daysEl.appendChild(el);
       }
     }
