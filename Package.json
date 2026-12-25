@@ -12,3 +12,5 @@
     "expo": "^58.0.0"
   }
 }
+- name: Build Android App
+  uses: sparkfabrik/android-build-action@v1.5.0
